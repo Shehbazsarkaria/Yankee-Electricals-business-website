@@ -96,6 +96,7 @@
             <ul class="area-summary__list">
               <li><strong><a href="services.html">Services</a></strong><span>Potlights, panel upgrades, EV chargers and more.</span></li>
               <li><strong><a href="service-areas.html">Service Areas</a></strong><span>Toronto, Kitchener-Waterloo, Guelph, Vaughan, Oakville and beyond.</span></li>
+              <li><strong><a href="privacy.html">Privacy Policy</a></strong><span>How we collect, use and protect your information.</span></li>
               <li><strong><a href="contact.html">Contact</a></strong><span>Request a quote or call 647-526-2050.</span></li>
             </ul>
           </aside>
@@ -169,11 +170,12 @@
     (function () {
       var aliases = { "privacy-policy": "privacy", "service-area": "service-areas" };
       var path = window.location.pathname.replace(/\/+$/, "");
+      var basePath = path.slice(0, path.lastIndexOf("/") + 1);
       var page = path.slice(path.lastIndexOf("/") + 1);
       page = aliases[page] || page;
       var known = ["index", "services", "service-areas", "contact", "privacy", "terms"];
       if (known.indexOf(page) !== -1) {
-        window.location.replace(path + ".html" + window.location.search + window.location.hash);
+        window.location.replace(basePath + page + ".html" + window.location.search + window.location.hash);
       }
     })();
   </script>
