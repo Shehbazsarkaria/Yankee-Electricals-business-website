@@ -26,6 +26,47 @@
   let hideTimer = null;
   let statusRegion = null;
 
+  function clearGoogleAdsCookies() {
+    var host = window.location.hostname.replace(/^www\./, "");
+    var domains = ["", "; domain=." + host];
+
+    document.cookie.split(";").forEach(function (cookie) {
+      var name = cookie.split("=")[0].trim();
+      if (name.indexOf("_gcl_") !== 0 && name.indexOf("_gac_") !== 0) {
+        return;
+      }
+
+      domains.forEach(function (domain) {
+        try {
+          document.cookie = name + "=; Max-Age=0; path=/" + domain + "; SameSite=Lax";
+        } catch (error) {
+          /* Ignore cookies that cannot be cleared from this domain. */
+        }
+      });
+    });
+  }
+
+  function updateGoogleConsent(granted) {
+    if (typeof window.gtag !== "function") {
+      return;
+    }
+
+    window.gtag("consent", "update", {
+      ad_storage: granted ? "granted" : "denied",
+      ad_user_data: granted ? "granted" : "denied",
+      ad_personalization: granted ? "granted" : "denied",
+      analytics_storage: granted ? "granted" : "denied"
+    });
+  }
+
+  function runConsentState(choice) {
+    var granted = choice === "accepted";
+    updateGoogleConsent(granted);
+    if (!granted) {
+      clearGoogleAdsCookies();
+    }
+  }
+
   function readConsent() {
     try {
       const stored = window.localStorage.getItem(STORAGE_KEY);
@@ -57,6 +98,8 @@
     };
 
     currentConsent = consent;
+
+    runConsentState(choice);
 
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(consent));
@@ -130,7 +173,7 @@
           </span>
           <div class="cookie-banner__content">
             <h2 id="cookie-banner-title">Your cookie choices.</h2>
-            <p class="cookie-banner__copy" id="cookie-banner-copy">This site uses essential storage to work. If we add optional analytics or advertising cookies in the future, we will only use them with your permission. Read our <a href="privacy.html#cookies">Privacy Policy</a>. You can change your choice anytime using Cookie Settings in the footer.</p>
+            <p class="cookie-banner__copy" id="cookie-banner-copy">This site uses essential storage to work. We use Google Ads to measure advertising; advertising and analytics cookies stay off until you accept optional cookies. Read our <a href="privacy.html#cookies">Privacy Policy</a>. You can change your choice anytime using Cookie Settings in the footer.</p>
           </div>
           <div class="cookie-banner__actions">
             <button class="btn btn--light" type="button" data-cookie-decline aria-label="Decline optional cookies">Decline</button>
@@ -180,6 +223,10 @@
       currentConsent ? currentConsent.choice : "unset"
     );
 
+    if (currentConsent) {
+      runConsentState(currentConsent.choice);
+    }
+
     document.addEventListener("click", function (event) {
       const trigger = event.target.closest("[data-cookie-settings]");
       if (!trigger) {
@@ -214,6 +261,7 @@
       }
       currentConsent = null;
       document.documentElement.setAttribute("data-cookie-consent", "unset");
+      runConsentState("declined");
       showBanner({ focus: true });
     }
   });
